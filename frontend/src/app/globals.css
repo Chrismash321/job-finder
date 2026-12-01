@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #102a2b;
+  --fog: #eef5f2;
+  --mist: #d7ebe4;
+  --teal: #0f8f7f;
+  --teal-deep: #0a5f55;
+  --amber: #e8a54b;
+  --paper: #f7faf8;
+  --line: rgba(16, 42, 43, 0.12);
+  --shadow: 0 24px 60px rgba(16, 42, 43, 0.12);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-fog: var(--fog);
+  --color-mist: var(--mist);
+  --color-teal: var(--teal);
+  --color-teal-deep: var(--teal-deep);
+  --color-amber: var(--amber);
+  --color-paper: var(--paper);
+  --font-display: var(--font-syne);
+  --font-body: var(--font-manrope);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(15, 143, 127, 0.18), transparent 55%),
+    radial-gradient(900px 500px at 95% 5%, rgba(232, 165, 75, 0.16), transparent 50%),
+    linear-gradient(180deg, var(--fog) 0%, var(--paper) 48%, #e9f2ee 100%);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand-mark {
+  font-family: var(--font-display), sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.glass {
+  background: rgba(247, 250, 248, 0.72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--teal) 0%, var(--teal-deep) 100%);
+  color: white;
+  font-weight: 650;
+  padding: 0.85rem 1.35rem;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+  box-shadow: 0 10px 28px rgba(15, 143, 127, 0.28);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font-weight: 600;
+  padding: 0.85rem 1.25rem;
+  cursor: pointer;
+}
+
+.input {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0.85rem 1rem;
+  font: inherit;
+  color: var(--ink);
+  outline: none;
+}
+
+.input:focus {
+  border-color: rgba(15, 143, 127, 0.55);
+  box-shadow: 0 0 0 4px rgba(15, 143, 127, 0.12);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.rise {
+  animation: rise 700ms ease both;
+}
+
+.drift {
+  animation: drift 7s ease-in-out infinite;
+}

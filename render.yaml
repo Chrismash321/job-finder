@@ -1,0 +1,53 @@
+# Render Blueprint — backend API + weekly jobs worker
+# https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: job-finder-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npx prisma db push && node dist/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: FRONTEND_ORIGIN
+        sync: false
+
+  - type: cron
+    name: job-finder-weekly-sync
+    runtime: node
+    rootDir: worker
+    plan: free
+    schedule: "0 6 * * 1"
+    buildCommand: echo "worker ready"
+    startCommand: node scripts/fetch-jobs.mjs
+    envVars:
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_OWNER
+        value: Chrismash321
+      - key: GITHUB_REPO
+        value: job-finder
+      - key: GITHUB_BRANCH
+        value: main
+      - key: GITHUB_JOBS_PATH
+        value: backend/jobs.json
+      - key: GITHUB_COMMITTER_NAME
+        value: Chrismash321
+      - key: GITHUB_COMMITTER_EMAIL
+        value: lmashelachristopher@gmail.com

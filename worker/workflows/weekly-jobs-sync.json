@@ -1,0 +1,57 @@
+{
+  "id": "weekly-jobs-sync",
+  "name": "Weekly Jobs → jobs.json → GitHub",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "schedule-weekly",
+      "name": "Every Monday 06:00 SAST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 300]
+    },
+    {
+      "parameters": {
+        "command": "node /scripts/fetch-jobs.mjs"
+      },
+      "id": "run-fetch",
+      "name": "Fetch + normalize + push",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [560, 300],
+      "notesInFlow": true,
+      "notes": "Auto-imported on container start. Writes /data/jobs.json and pushes to GitHub."
+    }
+  ],
+  "connections": {
+    "Every Monday 06:00 SAST": {
+      "main": [
+        [
+          {
+            "node": "Fetch + normalize + push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Johannesburg"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

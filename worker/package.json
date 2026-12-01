@@ -1,0 +1,10 @@
+{
+  "name": "n8n-jobs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node --env-file=.env scripts/fetch-jobs.mjs",
+    "sync:dry": "node --env-file=.env scripts/fetch-jobs.mjs --dry-run",
+    "sync:local": "node --env-file=.env scripts/fetch-jobs.mjs --no-push"
+  }
+}
