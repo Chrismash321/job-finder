@@ -7,9 +7,9 @@ services:
     runtime: node
     rootDir: backend
     plan: free
-    # --include=dev so prisma + tsc are available during build on Render
-    buildCommand: npm install --include=dev && npx prisma generate && npm run build
-    startCommand: npx prisma db push && node dist/index.js
+    # Root Directory MUST be `backend`. Use local Prisma 5 binary (not npx latest).
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
