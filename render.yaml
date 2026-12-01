@@ -5,11 +5,11 @@ services:
   - type: web
     name: job-finder-api
     runtime: node
-    rootDir: backend
     plan: free
-    # Root Directory MUST be `backend`. Use local Prisma 5 binary (not npx latest).
-    buildCommand: npm install --include=dev && npm run build
-    startCommand: npm start
+    # Leave Root Directory EMPTY in the Render UI.
+    # Commands always run from the monorepo root and enter backend/.
+    buildCommand: npm --prefix backend install --include=dev && npm --prefix backend run build
+    startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -30,11 +30,10 @@ services:
   - type: cron
     name: job-finder-weekly-sync
     runtime: node
-    rootDir: worker
     plan: free
     schedule: "0 6 * * 1"
     buildCommand: echo "worker ready"
-    startCommand: node scripts/fetch-jobs.mjs
+    startCommand: node worker/scripts/fetch-jobs.mjs
     envVars:
       - key: ADZUNA_APP_ID
         sync: false
