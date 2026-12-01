@@ -19,3 +19,6 @@ __pycache__/
 venv/
 *.pyc
 .neon
+RENDER_ENV_PASTE.txt
+**/VERCEL_ENV_PASTE.txt
+**/N8N_ENV_PASTE.txt
