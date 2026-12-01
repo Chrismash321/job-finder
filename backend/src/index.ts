@@ -7,9 +7,11 @@ import cookieParser from "cookie-parser";
 import { api } from "./routes/api.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Load backend/.env then repo-root .env.local (Neon CLI pulls here)
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
-dotenv.config({ path: path.resolve(__dirname, "../../.env.local") });
+// Local only — never override Render/Vercel/Neon injected env vars
+if (process.env.NODE_ENV !== "production") {
+  dotenv.config({ path: path.resolve(__dirname, "../.env") });
+  dotenv.config({ path: path.resolve(__dirname, "../../.env.local") });
+}
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
