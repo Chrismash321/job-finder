@@ -17,6 +17,27 @@ api.get("/health", (_req, res) => {
   res.json({ ok: true, service: "job-finder-backend" });
 });
 
+api.get("/health/db", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    const hasAuthSecret = Boolean(process.env.AUTH_SECRET);
+    const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
+    return res.json({
+      ok: true,
+      hasAuthSecret,
+      hasDatabaseUrl,
+      databaseHost: process.env.DATABASE_URL?.split("@")[1]?.split("/")[0] || null,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      hasAuthSecret: Boolean(process.env.AUTH_SECRET),
+      hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
 api.post("/auth/register", async (req, res) => {
   try {
     const body = z
@@ -48,7 +69,11 @@ api.post("/auth/register", async (req, res) => {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: "Invalid input." });
     }
-    return res.status(500).json({ error: "Registration failed." });
+    console.error("register failed:", error);
+    return res.status(500).json({
+      error: "Registration failed.",
+      detail: error instanceof Error ? error.message : String(error),
+    });
   }
 });
 
@@ -75,7 +100,11 @@ api.post("/auth/login", async (req, res) => {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: "Invalid input." });
     }
-    return res.status(500).json({ error: "Login failed." });
+    console.error("login failed:", error);
+    return res.status(500).json({
+      error: "Login failed.",
+      detail: error instanceof Error ? error.message : String(error),
+    });
   }
 });
 
