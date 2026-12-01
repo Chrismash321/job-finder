@@ -7,13 +7,16 @@ services:
     runtime: node
     rootDir: backend
     plan: free
-    buildCommand: npm install && npx prisma generate && npm run build
+    # --include=dev so prisma + tsc are available during build on Render
+    buildCommand: npm install --include=dev && npx prisma generate && npm run build
     startCommand: npx prisma db push && node dist/index.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: AUTH_SECRET
         generateValue: true
@@ -22,7 +25,7 @@ services:
       - key: GROQ_MODEL
         value: openai/gpt-oss-20b
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: http://localhost:3000
 
   - type: cron
     name: job-finder-weekly-sync

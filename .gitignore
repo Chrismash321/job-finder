@@ -4,6 +4,7 @@ dist/
 .DS_Store
 .env
 .env.local
+.neon
 *.db
 *.db-journal
 .vercel
@@ -17,3 +18,4 @@ __pycache__/
 .venv/
 venv/
 *.pyc
+.neon
