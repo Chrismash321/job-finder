@@ -1,8 +1,29 @@
 {
   "id": "weekly-jobs-sync",
-  "name": "Weekly Jobs → jobs.json → GitHub",
+  "name": "Stride · Weekly Jobs Pipeline",
   "active": true,
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Stride weekly jobs pipeline\n\n**Flow**\n1. Load env config\n2. Validate\n3. Preview Remotive feed\n4. Check Adzuna keys\n5. Run authoritative sync script\n6. Read `/data/last-run.json`\n7. Show summary\n\nUse **Manual run** to test. Schedule fires Mondays 06:00 SAST.",
+        "height": 380,
+        "width": 380,
+        "color": 5
+      },
+      "id": "sticky-overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, 40]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [460, 160]
+    },
     {
       "parameters": {
         "rule": {
@@ -18,32 +39,273 @@
       "name": "Every Monday 06:00 SAST",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [260, 300]
+      "position": [460, 360]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "owner",
+              "value": "={{ $env.GITHUB_OWNER || 'Chrismash321' }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "repo",
+              "value": "={{ $env.GITHUB_REPO || 'job-finder' }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "jobsPath",
+              "value": "={{ $env.GITHUB_JOBS_PATH || 'backend/jobs.json' }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "hasGithub",
+              "value": "={{ Boolean($env.GITHUB_TOKEN) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "a5",
+              "name": "hasAdzuna",
+              "value": "={{ Boolean($env.ADZUNA_APP_ID && $env.ADZUNA_APP_KEY) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "a6",
+              "name": "startedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "load-config",
+      "name": "1 · Load config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $input.first().json;\nconst warnings = [];\nif (!cfg.hasGithub) warnings.push('No GITHUB_TOKEN — will write /data/jobs.json only');\nif (!cfg.hasAdzuna) warnings.push('No Adzuna keys — Remotive-only sync');\nreturn [{ json: { ...cfg, ready: true, warnings, step: 'validated' } }];"
+      },
+      "id": "validate-config",
+      "name": "2 · Validate config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 260]
+    },
+    {
+      "parameters": {
+        "content": "### Preview feed\nThis HTTP call is for visibility in the canvas.\nThe sync script below is the source of truth.",
+        "height": 160,
+        "width": 280,
+        "color": 3
+      },
+      "id": "sticky-preview",
+      "name": "Preview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1180, 40]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://remotive.com/api/remote-jobs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "limit", "value": "40" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "id": "fetch-remotive",
+      "name": "3 · Preview Remotive API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 260],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('2 · Validate config').first().json;\nconst body = $input.first().json || {};\nconst jobs = Array.isArray(body.jobs) ? body.jobs : [];\nconst sample = jobs.slice(0, 5).map(j => ({\n  title: j.title,\n  company: j.company_name,\n  location: j.candidate_required_location || 'Remote'\n}));\nreturn [{ json: {\n  ...cfg,\n  remotivePreviewCount: jobs.length,\n  remotiveSample: sample,\n  step: 'previewed'\n}}];"
+      },
+      "id": "preview-summary",
+      "name": "4 · Preview summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1480, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.hasAdzuna }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-adzuna",
+      "name": "5 · Adzuna enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1720, 260]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "x1",
+              "name": "adzunaMode",
+              "value": "enabled — sync script will query Adzuna ZA",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "adzuna-on",
+      "name": "6 · Adzuna ON",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1980, 160]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "x2",
+              "name": "adzunaMode",
+              "value": "skipped — Remotive only",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "adzuna-off",
+      "name": "6 · Adzuna OFF",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1980, 360]
+    },
+    {
+      "parameters": {
+        "content": "### Authoritative sync\n`fetch-jobs.mjs` fetches, normalizes, merges with GitHub, writes `/data/jobs.json`, and pushes when `GITHUB_TOKEN` is set.",
+        "height": 180,
+        "width": 320,
+        "color": 6
+      },
+      "id": "sticky-sync",
+      "name": "Sync note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2180, 40]
     },
     {
       "parameters": {
         "command": "node /scripts/fetch-jobs.mjs"
       },
-      "id": "run-fetch",
-      "name": "Fetch + normalize + push",
+      "id": "run-sync",
+      "name": "7 · Sync jobs (fetch → write → push)",
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
-      "position": [560, 300],
+      "position": [2300, 260],
       "notesInFlow": true,
-      "notes": "Auto-imported on container start. Writes /data/jobs.json and pushes to GitHub."
+      "notes": "Writes /data/jobs.json + /data/last-run.json"
+    },
+    {
+      "parameters": {
+        "command": "cat /data/last-run.json"
+      },
+      "id": "read-summary",
+      "name": "8 · Read last-run.json",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [2580, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const preview = $('4 · Preview summary').first().json;\nlet adzunaMode = 'unknown';\ntry { adzunaMode = $('6 · Adzuna ON').first().json.adzunaMode; } catch (e) {}\ntry { adzunaMode = $('6 · Adzuna OFF').first().json.adzunaMode; } catch (e) {}\nconst raw = $input.first().json.stdout || $input.first().json || '{}';\nlet last = {};\ntry {\n  last = typeof raw === 'string' ? JSON.parse(raw) : raw;\n} catch (e) {\n  last = { raw: String(raw).slice(0, 500) };\n}\nreturn [{ json: {\n  ok: true,\n  pipeline: 'Stride · Weekly Jobs Pipeline',\n  startedAt: preview.startedAt,\n  finishedAt: new Date().toISOString(),\n  remotivePreviewCount: preview.remotivePreviewCount,\n  remotiveSample: preview.remotiveSample,\n  adzunaMode,\n  warnings: preview.warnings,\n  sync: last,\n  localFile: '/data/jobs.json',\n  githubPath: `${preview.owner}/${preview.repo}/${preview.jobsPath}`,\n  tip: 'Open http://localhost:5678 → Executions to inspect each step'\n}}];"
+      },
+      "id": "final-summary",
+      "name": "9 · Final summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2860, 260]
+    },
+    {
+      "parameters": {
+        "content": "### Done\nCheck `worker/data/jobs.json` on your machine.\nRe-run with **Manual run** anytime.",
+        "height": 160,
+        "width": 280,
+        "color": 2
+      },
+      "id": "sticky-done",
+      "name": "Done note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [3080, 120]
     }
   ],
   "connections": {
+    "Manual run": {
+      "main": [[{ "node": "1 · Load config", "type": "main", "index": 0 }]]
+    },
     "Every Monday 06:00 SAST": {
+      "main": [[{ "node": "1 · Load config", "type": "main", "index": 0 }]]
+    },
+    "1 · Load config": {
+      "main": [[{ "node": "2 · Validate config", "type": "main", "index": 0 }]]
+    },
+    "2 · Validate config": {
+      "main": [[{ "node": "3 · Preview Remotive API", "type": "main", "index": 0 }]]
+    },
+    "3 · Preview Remotive API": {
+      "main": [[{ "node": "4 · Preview summary", "type": "main", "index": 0 }]]
+    },
+    "4 · Preview summary": {
+      "main": [[{ "node": "5 · Adzuna enabled?", "type": "main", "index": 0 }]]
+    },
+    "5 · Adzuna enabled?": {
       "main": [
-        [
-          {
-            "node": "Fetch + normalize + push",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{ "node": "6 · Adzuna ON", "type": "main", "index": 0 }],
+        [{ "node": "6 · Adzuna OFF", "type": "main", "index": 0 }]
       ]
+    },
+    "6 · Adzuna ON": {
+      "main": [[{ "node": "7 · Sync jobs (fetch → write → push)", "type": "main", "index": 0 }]]
+    },
+    "6 · Adzuna OFF": {
+      "main": [[{ "node": "7 · Sync jobs (fetch → write → push)", "type": "main", "index": 0 }]]
+    },
+    "7 · Sync jobs (fetch → write → push)": {
+      "main": [[{ "node": "8 · Read last-run.json", "type": "main", "index": 0 }]]
+    },
+    "8 · Read last-run.json": {
+      "main": [[{ "node": "9 · Final summary", "type": "main", "index": 0 }]]
     }
   },
   "settings": {

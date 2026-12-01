@@ -1,27 +1,4 @@
 services:
-  # Actually runs the weekly jobs sync — no UI, no import step
-  jobs-cron:
-    image: node:22-alpine
-    container_name: stride-jobs-cron
-    restart: unless-stopped
-    environment:
-      - TZ=Africa/Johannesburg
-      - ADZUNA_APP_ID=${ADZUNA_APP_ID:-}
-      - ADZUNA_APP_KEY=${ADZUNA_APP_KEY:-}
-      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
-      - GITHUB_OWNER=${GITHUB_OWNER:-}
-      - GITHUB_REPO=${GITHUB_REPO:-}
-      - GITHUB_BRANCH=${GITHUB_BRANCH:-main}
-      - GITHUB_JOBS_PATH=${GITHUB_JOBS_PATH:-lumen/jobs.json}
-      - GITHUB_COMMITTER_NAME=${GITHUB_COMMITTER_NAME:-Chrismash321}
-      - GITHUB_COMMITTER_EMAIL=${GITHUB_COMMITTER_EMAIL:-lmashelachristopher@gmail.com}
-      - JOBS_QUERIES=${JOBS_QUERIES:-accountant,finance,graduate,software developer,intern}
-    volumes:
-      - ./scripts:/scripts:ro
-      - ./data:/data
-    entrypoint: ["/bin/sh", "/scripts/cron-entrypoint.sh"]
-
-  # Optional UI — workflow is auto-imported + activated on start
   n8n:
     image: n8nio/n8n:latest
     container_name: stride-n8n
@@ -32,29 +9,57 @@ services:
       - N8N_HOST=localhost
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
+      - N8N_LISTEN_ADDRESS=0.0.0.0
       - WEBHOOK_URL=http://localhost:5678/
+      - N8N_EDITOR_BASE_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=Africa/Johannesburg
       - TZ=Africa/Johannesburg
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:-stride-local-dev-change-me}
+      - N8N_RUNNERS_ENABLED=false
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_TEMPLATES_ENABLED=false
+      - EXECUTIONS_PROCESS=main
+      - NODE_OPTIONS=--max-old-space-size=1024
       - NODES_EXCLUDE=[]
       - ADZUNA_APP_ID=${ADZUNA_APP_ID:-}
       - ADZUNA_APP_KEY=${ADZUNA_APP_KEY:-}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
-      - GITHUB_OWNER=${GITHUB_OWNER:-}
-      - GITHUB_REPO=${GITHUB_REPO:-}
+      - GITHUB_OWNER=${GITHUB_OWNER:-Chrismash321}
+      - GITHUB_REPO=${GITHUB_REPO:-job-finder}
       - GITHUB_BRANCH=${GITHUB_BRANCH:-main}
-      - GITHUB_JOBS_PATH=${GITHUB_JOBS_PATH:-lumen/jobs.json}
+      - GITHUB_JOBS_PATH=${GITHUB_JOBS_PATH:-backend/jobs.json}
       - GITHUB_COMMITTER_NAME=${GITHUB_COMMITTER_NAME:-Chrismash321}
       - GITHUB_COMMITTER_EMAIL=${GITHUB_COMMITTER_EMAIL:-lmashelachristopher@gmail.com}
-      - JOBS_QUERIES=${JOBS_QUERIES:-accountant,finance,graduate,software developer,intern}
+      - JOBS_QUERIES=${JOBS_QUERIES:-accountant,finance,bookkeeper,graduate,software developer,intern,marketing}
     volumes:
       - n8n_data:/home/node/.n8n
       - ./scripts:/scripts:ro
       - ./data:/data
       - ./workflows:/workflows:ro
     entrypoint: ["/bin/sh", "/scripts/entrypoint.sh"]
-    depends_on:
-      - jobs-cron
+
+  # Optional: headless weekly cron without opening the UI
+  jobs-cron:
+    profiles: ["cron"]
+    image: node:22-alpine
+    container_name: stride-jobs-cron
+    restart: unless-stopped
+    environment:
+      - TZ=Africa/Johannesburg
+      - ADZUNA_APP_ID=${ADZUNA_APP_ID:-}
+      - ADZUNA_APP_KEY=${ADZUNA_APP_KEY:-}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - GITHUB_OWNER=${GITHUB_OWNER:-Chrismash321}
+      - GITHUB_REPO=${GITHUB_REPO:-job-finder}
+      - GITHUB_BRANCH=${GITHUB_BRANCH:-main}
+      - GITHUB_JOBS_PATH=${GITHUB_JOBS_PATH:-backend/jobs.json}
+      - GITHUB_COMMITTER_NAME=${GITHUB_COMMITTER_NAME:-Chrismash321}
+      - GITHUB_COMMITTER_EMAIL=${GITHUB_COMMITTER_EMAIL:-lmashelachristopher@gmail.com}
+      - JOBS_QUERIES=${JOBS_QUERIES:-accountant,finance,graduate,software developer,intern}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./data:/data
+    entrypoint: ["/bin/sh", "/scripts/cron-entrypoint.sh"]
 
 volumes:
   n8n_data:
